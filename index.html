@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Splitter Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; padding: 20px; background: #f4f4f9; }
+        h1, h2 { color: #333; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input, button { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; font-weight: bold; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        ul { list-style: none; padding: 0; }
+        li { background: #fff; padding: 10px; margin-bottom: 8px; border-left: 4px solid #007bff; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+    <h1>Expense Splitter App 💸</h1>
+
+    <div class="card">
+        <h2>Add New Expense</h2>
+        <input type="text" id="description" placeholder="Description (e.g., Dinner, Movie)">
+        <input type="number" id="amount" placeholder="Amount (₹)">
+        <input type="text" id="paidBy" placeholder="Paid By (User ID)">
+        <input type="text" id="userId" placeholder="Split User ID">
+        <button onclick="addExpense()">Add Expense</button>
+    </div>
+
+    <div class="card">
+        <h2>All Expenses</h2>
+        <button onclick="fetchExpenses()" style="background: #28a745;">Refresh List</button>
+        <ul id="expense-list"></ul>
+    </div>
+
+<script>
+    const API_URL = 'http://localhost:5000/api/expenses';
+
+    async function fetchExpenses() {
+        try {
+            const res = await fetch(API_URL);
+            const expenses = await res.json();
+            const list = document.getElementById('expense-list');
+            list.innerHTML = '';
+
+            expenses.forEach(exp => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${exp.description}</strong> - ₹${exp.amount} <br><small>Paid by: ${exp.paidBy}</small>`;
+                list.appendChild(li);
+            });
+        } catch (err) {
+            console.error('Error fetching expenses:', err);
+        }
+    }
+
+    async function addExpense() {
+        const description = document.getElementById('description').value;
+        const amount = Number(document.getElementById('amount').value);
+        const paidBy = document.getElementById('paidBy').value;
+        const userId = document.getElementById('userId').value;
+
+        const payload = {
+            description,
+            amount,
+            paidBy,
+            splitBetween: [
+                {
+                    user: userId,
+                    amountOwed: amount
+                }
+            ]
+        };
+
+        try {
+            const res = await fetch(`${API_URL}/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                alert('Expense added successfully!');
+                document.getElementById('description').value = '';
+                document.getElementById('amount').value = '';
+                fetchExpenses();
+            } else {
+                alert('Failed to add expense');
+            }
+        } catch (err) {
+            console.error('Error adding expense:', err);
+        }
+    }
+
+    // Load expenses on startup
+    fetchExpenses();
+</script>
+
+</body>
+</html>
